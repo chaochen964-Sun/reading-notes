@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BookHeart, BookOpen, Bookmark, Check, ChevronRight, Library, LoaderCircle, MessageCircle, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, X } from "lucide-react";
 
 type Profile = { deviceId: string; name: string; avatar: string };
-type BookDraft = { media_type?: "film"; isbn: string; title: string; authors: string; publisher: string; publishedDate: string; coverUrl: string; podcastUrl: string; chapters: string[] };
+type BookDraft = { id?: string; media_type?: "film"; isbn: string; title: string; authors: string; publisher: string; publishedDate: string; coverUrl: string; podcastUrl: string; chapters: string[] };
 type Board = { books: any[]; library: any[]; notes: any[]; publicNotes: any[]; replies: any[]; cycles: any[]; nominees: any[]; groupNotes: any[] };
 type GroupNoteTarget = { cycleId: string; bookId: string };
 
@@ -544,6 +544,7 @@ export default function Home() {
   function openLibraryEditor(entry: any) {
     setEditingLibraryId(entry.id);
     setBook({
+      id: entry.media_type === "film" ? entry.book_id || entry.id : undefined,
       media_type: entry.media_type,
       isbn: entry.isbn || "",
       title: entry.title || "",
@@ -588,6 +589,7 @@ export default function Home() {
     setEditingNomineeId(candidate.id);
     setEditingNomineeCycleId(cycleId || candidate.cycle_id || viewCycle?.id || null);
     setBook({
+      id: candidate.media_type === "film" ? candidate.book_id : undefined,
       media_type: candidate.media_type,
       isbn: candidate.isbn || "",
       title: candidate.title || "",
@@ -1365,7 +1367,7 @@ function BookForm({ book, setBook, lookup, loading, message, existingBooks = [] 
   return (
     <>
       {existingBooks.length > 0 && <label>按书名找已有书目<input type="search" value={titleSearch} onChange={(event) => setTitleSearch(event.target.value)} placeholder="输入中文或英文书名" />
-        {query && <div className="catalog-results">{matches.length ? matches.map((item) => <button type="button" key={item.id} onClick={() => { setBook({ media_type: item.media_type, isbn: item.isbn || "", title: item.title || "", authors: item.authors || "", publisher: item.publisher || "", publishedDate: item.published_date || "", coverUrl: item.cover_url || "", podcastUrl: item.podcast_url || "", chapters: (() => { try { return JSON.parse(item.chapters_json || "[]"); } catch { return []; } })() }); setTitleSearch(""); }}><b>{item.title}</b><small>{item.authors || item.publisher || "已有书目"}</small></button>) : <p>没有匹配的已有书目，可继续用 ISBN 搜索或手动填写。</p>}</div>}
+        {query && <div className="catalog-results">{matches.length ? matches.map((item) => <button type="button" key={item.id} onClick={() => { setBook({ id: item.media_type === "film" ? item.id : undefined, media_type: item.media_type, isbn: item.isbn || "", title: item.title || "", authors: item.authors || "", publisher: item.publisher || "", publishedDate: item.published_date || "", coverUrl: item.cover_url || "", podcastUrl: item.podcast_url || "", chapters: (() => { try { return JSON.parse(item.chapters_json || "[]"); } catch { return []; } })() }); setTitleSearch(""); }}><b>{item.title}</b><small>{item.authors || item.publisher || "已有书目"}</small></button>) : <p>没有匹配的已有书目，可继续用 ISBN 搜索或手动填写。</p>}</div>}
       </label>}
       {book.media_type !== "film" && <label>
         ISBN

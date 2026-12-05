@@ -196,8 +196,7 @@ function normalizeBook(input = {}) {
   const isbn = String(input.isbn || `manual-${id()}`).trim();
   return {
     id: input.id || `book-${id()}`,
-    isbn,
-    ...(input.media_type === "film" && { media_type: "film" }),
+    ...(input.media_type === "film" ? { media_type: "film" } : { isbn }),
     title: String(input.title || "未命名书目"),
     authors: String(input.authors || ""),
     publisher: String(input.publisher || ""),
@@ -211,7 +210,9 @@ function normalizeBook(input = {}) {
 
 function upsertBook(board, input) {
   const next = normalizeBook(input);
-  const existingIndex = board.books.findIndex((book) => book.isbn === next.isbn);
+  const existingIndex = board.books.findIndex((book) => next.media_type === "film"
+    ? book.id === next.id && book.media_type === "film"
+    : book.isbn === next.isbn);
   if (existingIndex >= 0) {
     const existing = board.books[existingIndex];
     board.books[existingIndex] = { ...existing, ...next, id: existing.id, created_at: existing.created_at };
