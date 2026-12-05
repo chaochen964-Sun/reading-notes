@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BookHeart, BookOpen, Bookmark, Check, ChevronRight, Library, LoaderCircle, MessageCircle, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, X } from "lucide-react";
 
 type Profile = { deviceId: string; name: string; avatar: string };
-type BookDraft = { isbn: string; title: string; authors: string; publisher: string; publishedDate: string; coverUrl: string; podcastUrl: string; chapters: string[] };
+type BookDraft = { media_type?: "film"; isbn: string; title: string; authors: string; publisher: string; publishedDate: string; coverUrl: string; podcastUrl: string; chapters: string[] };
 type Board = { books: any[]; library: any[]; notes: any[]; publicNotes: any[]; replies: any[]; cycles: any[]; nominees: any[]; groupNotes: any[] };
 type GroupNoteTarget = { cycleId: string; bookId: string };
 
@@ -233,7 +233,12 @@ export default function Home() {
   const viewGroupNotes = useMemo(() => board.groupNotes.filter((n) => n.cycle_id === viewCycle?.id), [board.groupNotes, viewCycle?.id]);
   const selectedBook = useMemo(() => {
     if (!viewCycle?.selected_book_id) return null;
+    const nominee = viewNominees.find((entry) => entry.book_id === viewCycle.selected_book_id);
+    const catalogEntry = board.books.find((entry) => entry.id === viewCycle.selected_book_id);
     return {
+      media_type: nominee?.media_type || catalogEntry?.media_type,
+      publisher: nominee?.publisher || catalogEntry?.publisher,
+      note: nominee?.note,
       id: viewCycle.selected_book_id,
       title: viewCycle.selected_title,
       authors: viewCycle.selected_authors,
@@ -242,7 +247,7 @@ export default function Home() {
       chapters_json: viewCycle.selected_chapters,
       podcast_url: viewCycle.selected_podcast,
     };
-  }, [viewCycle]);
+  }, [viewCycle, viewNominees, board.books]);
 
   const isMyNote = (note: any) => Boolean(profile && (
     note.device_id === profile.deviceId ||
@@ -539,6 +544,7 @@ export default function Home() {
   function openLibraryEditor(entry: any) {
     setEditingLibraryId(entry.id);
     setBook({
+      media_type: entry.media_type,
       isbn: entry.isbn || "",
       title: entry.title || "",
       authors: entry.authors || "",
@@ -582,6 +588,7 @@ export default function Home() {
     setEditingNomineeId(candidate.id);
     setEditingNomineeCycleId(cycleId || candidate.cycle_id || viewCycle?.id || null);
     setBook({
+      media_type: candidate.media_type,
       isbn: candidate.isbn || "",
       title: candidate.title || "",
       authors: candidate.authors || "",
@@ -726,11 +733,11 @@ export default function Home() {
                 <Cover book={detailBook} />
                 <div className="book-detail-info">
                   <h1>{detailBook.title}</h1>
-                  <p className="detail-author">{detailBook.authors || "作者待补"}</p>
+                  <p className="detail-author">{detailBook.media_type === "film" ? `导演：${detailBook.authors || "待补"}` : detailBook.authors || "作者待补"}</p>
                   <dl className="book-facts">
-                    {detailBook.publisher && <div><dt>出版社</dt><dd>{detailBook.publisher}</dd></div>}
-                    {detailBook.published_date && <div><dt>出版日期</dt><dd>{detailBook.published_date}</dd></div>}
-                    {detailBook.isbn && !detailBook.isbn.startsWith("manual-") && <div><dt>ISBN</dt><dd>{detailBook.isbn}</dd></div>}
+                    {detailBook.publisher && <div><dt>{detailBook.media_type === "film" ? "出品方" : "出版社"}</dt><dd>{detailBook.publisher}</dd></div>}
+                    {detailBook.published_date && <div><dt>{detailBook.media_type === "film" ? "上映年份" : "出版日期"}</dt><dd>{detailBook.published_date}</dd></div>}
+                    {detailBook.media_type !== "film" && detailBook.isbn && !detailBook.isbn.startsWith("manual-") && <div><dt>ISBN</dt><dd>{detailBook.isbn}</dd></div>}
                     {detailLibrary && <div><dt>我的阅读</dt><dd>{statusLabel[detailLibrary.status]}{detailLibrary.status === "reading" ? ` · ${detailLibrary.progress || 0}%` : ""}</dd></div>}
                   </dl>
                   {safeHttpUrl(detailBook.podcast_url) && <a className="text-button" href={safeHttpUrl(detailBook.podcast_url)} target="_blank" rel="noopener noreferrer">打开 Podcast</a>}
@@ -899,8 +906,10 @@ export default function Home() {
                     <a className="book-cover-link" href={bookHref(selectedBook)} aria-label={`查看《${selectedBook.title}》`}><Cover book={selectedBook} /></a>
                     <div>
                       <h3><a className="book-title-link" href={bookHref(selectedBook)}>{selectedBook.title}</a></h3>
-                      <p>{selectedBook.authors || "作者待补"}</p>
-                      <span>ISBN {selectedBook.isbn}</span>
+                      <p>{selectedBook.media_type === "film" ? `导演：${selectedBook.authors || "待补"}` : selectedBook.authors || "作者待补"}</p>
+                      {selectedBook.media_type === "film" && selectedBook.publisher && <p>出品方：{selectedBook.publisher}</p>}
+                      {selectedBook.media_type === "film" && selectedBook.note && <p>{selectedBook.note}</p>}
+                      {selectedBook.media_type !== "film" && selectedBook.isbn && !selectedBook.isbn.startsWith("manual-") && <span>ISBN {selectedBook.isbn}</span>}
                       <div className="podcast-slot">
                         {selectedBook.podcast_url ? (
                           <a href={selectedBook.podcast_url} target="_blank" rel="noopener noreferrer">打开 Podcast</a>
@@ -1164,7 +1173,7 @@ export default function Home() {
 
           {modal === "nominate" && (
             <>
-              <label>推荐理由（可选）<textarea value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="为什么希望和大家一起读这本？" /></label>
+              <label>{book.media_type === "film" ? "备注" : "推荐理由（可选）"}<textarea value={quote} onChange={(e) => setQuote(e.target.value)} placeholder={book.media_type === "film" ? "填写放映时间和地点" : "为什么希望和大家一起读这本？"} /></label>
               <div className="button-row">
                 <button
                   className="outline"
@@ -1356,9 +1365,9 @@ function BookForm({ book, setBook, lookup, loading, message, existingBooks = [] 
   return (
     <>
       {existingBooks.length > 0 && <label>按书名找已有书目<input type="search" value={titleSearch} onChange={(event) => setTitleSearch(event.target.value)} placeholder="输入中文或英文书名" />
-        {query && <div className="catalog-results">{matches.length ? matches.map((item) => <button type="button" key={item.id} onClick={() => { setBook({ isbn: item.isbn || "", title: item.title || "", authors: item.authors || "", publisher: item.publisher || "", publishedDate: item.published_date || "", coverUrl: item.cover_url || "", podcastUrl: item.podcast_url || "", chapters: (() => { try { return JSON.parse(item.chapters_json || "[]"); } catch { return []; } })() }); setTitleSearch(""); }}><b>{item.title}</b><small>{item.authors || item.publisher || "已有书目"}</small></button>) : <p>没有匹配的已有书目，可继续用 ISBN 搜索或手动填写。</p>}</div>}
+        {query && <div className="catalog-results">{matches.length ? matches.map((item) => <button type="button" key={item.id} onClick={() => { setBook({ media_type: item.media_type, isbn: item.isbn || "", title: item.title || "", authors: item.authors || "", publisher: item.publisher || "", publishedDate: item.published_date || "", coverUrl: item.cover_url || "", podcastUrl: item.podcast_url || "", chapters: (() => { try { return JSON.parse(item.chapters_json || "[]"); } catch { return []; } })() }); setTitleSearch(""); }}><b>{item.title}</b><small>{item.authors || item.publisher || "已有书目"}</small></button>) : <p>没有匹配的已有书目，可继续用 ISBN 搜索或手动填写。</p>}</div>}
       </label>}
-      <label>
+      {book.media_type !== "film" && <label>
         ISBN
         <div className="search-row">
           <input value={book.isbn} onChange={(e) => setBook({ ...book, isbn: e.target.value })} placeholder="输入 10 或 13 位 ISBN" />
@@ -1366,15 +1375,15 @@ function BookForm({ book, setBook, lookup, loading, message, existingBooks = [] 
             {loading ? <LoaderCircle className="spin" /> : <Search />}搜索
           </button>
         </div>
-      </label>
+      </label>}
       {message && <p className="form-message">{message}</p>}
       <div className="book-preview">
         {book.title && <Cover book={book} />}
         <div>
-          <label>书名<input value={book.title} onChange={(e) => setBook({ ...book, title: e.target.value })} placeholder="也可以手动填写" /></label>
-          <label>作者<input value={book.authors} onChange={(e) => setBook({ ...book, authors: e.target.value })} /></label>
-          <label>出版社<input value={book.publisher} onChange={(e) => setBook({ ...book, publisher: e.target.value })} /></label>
-          <label>出版年月<input value={book.publishedDate} onChange={(e) => setBook({ ...book, publishedDate: e.target.value })} placeholder="例如：2026-01" /></label>
+          <label>{book.media_type === "film" ? "影片名" : "书名"}<input value={book.title} onChange={(e) => setBook({ ...book, title: e.target.value })} placeholder="也可以手动填写" /></label>
+          <label>{book.media_type === "film" ? "导演" : "作者"}<input value={book.authors} onChange={(e) => setBook({ ...book, authors: e.target.value })} /></label>
+          <label>{book.media_type === "film" ? "出品方" : "出版社"}<input value={book.publisher} onChange={(e) => setBook({ ...book, publisher: e.target.value })} /></label>
+          <label>{book.media_type === "film" ? "上映年份" : "出版年月"}<input value={book.publishedDate} onChange={(e) => setBook({ ...book, publishedDate: e.target.value })} placeholder="例如：2026-01" /></label>
           <label>封面图片链接<input value={book.coverUrl} onChange={(e) => setBook({ ...book, coverUrl: e.target.value })} placeholder="https://..." /></label>
           <label>Podcast 地址<input value={book.podcastUrl} onChange={(e) => setBook({ ...book, podcastUrl: e.target.value })} placeholder="https://..." /></label>
         </div>

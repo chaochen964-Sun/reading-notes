@@ -197,6 +197,7 @@ function normalizeBook(input = {}) {
   return {
     id: input.id || `book-${id()}`,
     isbn,
+    ...(input.media_type === "film" && { media_type: "film" }),
     title: String(input.title || "未命名书目"),
     authors: String(input.authors || ""),
     publisher: String(input.publisher || ""),
@@ -223,6 +224,7 @@ function upsertBook(board, input) {
 function nomineeBookFields(book) {
   return {
     book_id: book.id,
+    ...(book.media_type === "film" && { media_type: "film" }),
     isbn: book.isbn,
     title: book.title,
     authors: book.authors,
@@ -361,6 +363,7 @@ async function handlePost(req) {
       display_name: data.profile.name,
       avatar: data.profile.avatar,
       book_id: book.id,
+      ...(book.media_type === "film" && { media_type: "film" }),
       title: book.title,
       authors: book.authors,
       publisher: book.publisher,
