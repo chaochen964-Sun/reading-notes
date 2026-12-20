@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps, @next/next/no-img-element */
 
+import { AnnualMilestone, annualMilestoneId } from "./annual-milestone";
 import { sameBook, bookNotes } from "./book-details";
 import { useEffect, useMemo, useState } from "react";
 import { BookHeart, BookOpen, Bookmark, Check, ChevronRight, Library, LoaderCircle, MessageCircle, PenLine, Plus, Search, Settings, Sparkles, Trash2, Users, X } from "lucide-react";
@@ -698,6 +699,28 @@ export default function Home() {
   }, [profile, board, viewCycle]);
 
   const nomineeCycleId = editingNomineeCycleId || viewCycle?.id;
+  const isAnnualMilestone = viewCycle?.id === annualMilestoneId;
+  const meetingPdfSection = (
+    <section className="meeting-pdfs" aria-label="本期会议记录 PDF">
+      <h3>{isAnnualMilestone ? "完整年刊" : "会议记录 PDF"}</h3>
+      {isAnnualMilestone ? <p className="meeting-pdf-help">2026 年刊原件，含原封面和完整讨论记录，共 5 页。</p> : <p className="meeting-pdf-help">上传后，大家都能查看。每期一份，最大 10 MB。上传者可删除后重新上传。</p>}
+      {(viewCycle?.meeting_pdfs || []).length > 0 && <ul>
+        {viewCycle.meeting_pdfs.map((pdf: any) => <li key={pdf.id}>
+          <a href={`/api/board?meetingPdf=${encodeURIComponent(pdf.id)}`} target="_blank" rel="noopener noreferrer">{isAnnualMilestone ? "打开 2026 年刊 PDF" : <>{pdf.name} <span>打开 PDF ↗</span></>}</a>
+          {(!pdf.device_id || pdf.device_id === profile?.deviceId) && <button type="button" className="text-button" disabled={pdfUploading} onClick={() => void deleteMeetingPdf(pdf.id, viewCycle.id)}>删除 PDF</button>}
+        </li>)}
+      </ul>}
+      {!(viewCycle?.meeting_pdfs || []).length && <label className="meeting-pdf-upload">
+        {pdfUploading ? "正在上传…" : "上传会议记录 PDF"}
+        <input type="file" accept="application/pdf,.pdf" disabled={pdfUploading || !viewCycle?.id || !!boardError} aria-label="上传会议记录 PDF" onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file && viewCycle?.id) void uploadMeetingPdf(file, viewCycle.id);
+          event.target.value = "";
+        }} />
+      </label>}
+      {pdfMessage?.cycleId === viewCycle?.id && <p className="meeting-pdf-status" role="status">{pdfMessage?.text}</p>}
+    </section>
+  );
 
   return (
     <main className="app-shell">
@@ -858,7 +881,7 @@ export default function Home() {
 
         {!detailBookId && tab === "club" && (
           <>
-            <section className="club-hero">
+            {!isAnnualMilestone && <section className="club-hero">
               <div>
                 <p className="eyebrow">{viewCycle?.eyebrow || "本期共读"}</p>
                 <div className="cycle-title-row">
@@ -872,9 +895,9 @@ export default function Home() {
                 <b>{board.groupNotes.length}</b>
                 <span>则共读笔记</span>
               </div>
-            </section>
+            </section>}
 
-            <div className="cycle-picker-row">
+            <div className={isAnnualMilestone ? "cycle-picker-row milestone-picker" : "cycle-picker-row"}>
               <label>
                 当前查看期次
                 <select
@@ -889,6 +912,11 @@ export default function Home() {
               <button className="text-button" onClick={() => openCycleEditor(viewCycle)}><Sparkles size={15}/>编辑该期次</button>
             </div>
 
+            {isAnnualMilestone ? <>
+              <div className="milestone-label">F2F 读书会 · {viewCycle.eyebrow} · 年度里程碑</div>
+              <AnnualMilestone title={viewCycle.title} archive={meetingPdfSection} />
+              <button className="outline" onClick={() => openCycleEditor()}><Plus size={17} />新建下一期</button>
+            </> : <>
             <section className="club-layout">
               <div className="selected-panel">
                 <div className="panel-head">
@@ -934,25 +962,7 @@ export default function Home() {
                   <div><Sparkles /><b>本期讨论小结</b></div>
                   <p>{viewCycle?.summary || "讨论结束后，把共同抵达的地方写在这里。"}</p>
                   <button className="text-button" onClick={() => { setBody(viewCycle?.summary || ""); setModal("summary"); }}>编辑小结 <ChevronRight size={16} /></button>
-                  <section className="meeting-pdfs" aria-label="本期会议记录 PDF">
-                    <h3>会议记录 PDF</h3>
-                    <p className="meeting-pdf-help">上传后，大家都能查看。每期一份，最大 10 MB。上传者可删除后重新上传。</p>
-                    {(viewCycle?.meeting_pdfs || []).length > 0 && <ul>
-                      {viewCycle.meeting_pdfs.map((pdf: any) => <li key={pdf.id}>
-                        <a href={`/api/board?meetingPdf=${encodeURIComponent(pdf.id)}`} target="_blank" rel="noopener noreferrer">{pdf.name} <span>打开 PDF ↗</span></a>
-                        {(!pdf.device_id || pdf.device_id === profile?.deviceId) && <button type="button" className="text-button" disabled={pdfUploading} onClick={() => void deleteMeetingPdf(pdf.id, viewCycle.id)}>删除 PDF</button>}
-                      </li>)}
-                    </ul>}
-                    {!(viewCycle?.meeting_pdfs || []).length && <label className="meeting-pdf-upload">
-                      {pdfUploading ? "正在上传…" : "上传会议记录 PDF"}
-                      <input type="file" accept="application/pdf,.pdf" disabled={pdfUploading || !viewCycle?.id || !!boardError} aria-label="上传会议记录 PDF" onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file && viewCycle?.id) void uploadMeetingPdf(file, viewCycle.id);
-                        event.target.value = "";
-                      }} />
-                    </label>}
-                    {pdfMessage?.cycleId === viewCycle?.id && <p className="meeting-pdf-status" role="status">{pdfMessage?.text}</p>}
-                  </section>
+                  {meetingPdfSection}
                 </div>
               </div>
 
@@ -1005,6 +1015,8 @@ export default function Home() {
               )}
             </section>
 
+            </>}
+
             <section className="history-section">
               <div className="section-title"><h2>往期内容</h2></div>
               <div className="history-grid">
@@ -1018,7 +1030,7 @@ export default function Home() {
                             <p className="eyebrow">{cycle.eyebrow}</p>
                             <h3>{cycle.title}</h3>
                           </div>
-                          <button className="text-button tiny" onClick={() => setViewCycleId(cycle.id)}>打开这一期</button>
+                          <button className="text-button tiny" onClick={(event) => { event.preventDefault(); setViewCycleId(cycle.id); window.scrollTo(0, 0); }}>打开这一期</button>
                         </div>
                       </summary>
                       <div className="history-nominees">
@@ -1044,7 +1056,7 @@ export default function Home() {
                             </div>
                           ))
                         ) : (
-                          <p className="quiet">这一期还没有推选书目。</p>
+                          <p className="quiet">{cycle.id === annualMilestoneId ? "2026 年度里程碑 · F2F 首次年终总结会" : "这一期还没有推选书目。"}</p>
                         )}
                       </div>
                     </details>

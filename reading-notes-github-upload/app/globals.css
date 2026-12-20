@@ -322,3 +322,33 @@ svg { flex-shrink: 0; }
 /* Warm paper reading surface. */
 .journal-notes { background: #e6ecf1; border-top: 1px solid #cbd5df; }
 @media (max-width: 620px) { .bottom-nav { background: var(--paper); } }
+
+.milestone-picker, .milestone-label, .annual-milestone { width: min(100%, 920px); margin-inline: auto; }
+.milestone-picker { margin-top: 0; }
+.milestone-label { color: #3b5047; font-size: .85rem; padding: 10px 0; border-bottom: 1px solid #cfc8ba; }
+.annual-milestone { --milestone-line: #cfc8ba; --milestone-green: #3b5047; line-height: 1.8; margin-bottom: 28px; }
+.milestone-hero { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); align-items: center; gap: clamp(24px,5vw,60px); padding: clamp(28px,6vw,68px) 0 36px; }
+.milestone-hero h1 { font: 700 clamp(2.25rem,6vw,4.25rem)/1.23 var(--serif); letter-spacing: -.03em; margin: 0 0 16px; }
+.milestone-hero p { color: var(--milestone-green); }
+.milestone-hero .milestone-date { color: #81533a; font-size: .87rem; margin: 0 0 12px; }
+.milestone-hero img { display: block; width: 100%; height: auto; }
+.milestone-hero figcaption { font-size: .76rem; color: var(--milestone-green); margin-top: 6px; }
+.annual-milestone nav { display: flex; flex-wrap: wrap; gap: 0 22px; border-block: 1px solid var(--milestone-line); color: var(--milestone-green); }
+.annual-milestone nav a { padding: 10px 0; text-decoration: underline; text-underline-offset: .25em; }
+.annual-milestone > section { padding: clamp(28px,5vw,44px) 0; border-bottom: 1px solid var(--milestone-line); }
+.annual-milestone h2 { font: 700 clamp(1.7rem,4vw,2.45rem)/1.32 var(--serif); margin: 0 0 12px; }
+.annual-milestone p { max-width: 44em; margin: 0 0 12px; }
+.annual-milestone p:last-child { margin-bottom: 0; }
+.annual-milestone .books { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 26px; list-style: none; margin: 20px 0; padding: 0; }
+.annual-milestone .books li { border-top: 1px solid var(--milestone-line); padding: 8px 0; }
+.annual-milestone .topics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+.annual-milestone .topics div { border-top: 1px solid var(--milestone-line); padding-top: 13px; }
+.annual-milestone .topics h3 { font: 700 1.23rem/1.4 var(--serif); margin: 0 0 6px; }
+.annual-milestone blockquote { font: 700 clamp(1.48rem,4vw,2.1rem)/1.5 var(--serif); color: var(--milestone-green); margin: 24px 0 0; }
+.milestone-archive .meeting-pdfs { margin-top: 0; padding-top: 25px; border-top: none; }
+.milestone-archive h3 { font: 700 1.7rem/1.4 var(--serif); }
+.milestone-archive .meeting-pdfs a { display: inline-flex; align-items: center; min-height: 44px; padding: 7px 14px; background: var(--ink); color: var(--paper); text-decoration: none; border-radius: 3px; }
+@media (max-width: 640px) {
+  .milestone-hero, .annual-milestone .topics { grid-template-columns: 1fr; }
+  .annual-milestone .books { column-gap: 12px; font-size: .92rem; }
+}
