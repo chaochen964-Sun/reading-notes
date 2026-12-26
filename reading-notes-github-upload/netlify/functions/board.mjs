@@ -267,11 +267,16 @@ function hydrateSelectedBooks(board) {
 }
 
 function ownsNote(note, profile) {
-  return Boolean(
-    note?.device_id === profile?.deviceId ||
-    note?.profile?.deviceId === profile?.deviceId ||
-    (!note?.device_id && !note?.profile?.deviceId && note?.display_name && note.display_name === profile?.name)
-  );
+  const deviceId = String(profile?.deviceId || "");
+  return Boolean(deviceId && (note?.device_id === deviceId || note?.profile?.deviceId === deviceId));
+}
+
+// Responses say whether a record belongs to the reader; internal owner fields stay on the server.
+function forReader(item, isMine) {
+  const visible = { ...item, is_mine: isMine };
+  delete visible.device_id;
+  delete visible.profile;
+  return visible;
 }
 
 const meetingBucket = "reading-meeting-pdfs";
@@ -467,18 +472,16 @@ async function handleRequest(req) {
       return new Response(null, { status: 302, headers: { location: `${supabaseConfig().url}/storage/v1${result.signedURL}`, "cache-control": "no-store" } });
     }
     const deviceId = params.get("deviceId") || "";
-    const name = params.get("name") || "";
     board.publicNotes = (board.notes || []).filter((note) => note.is_public === true).map((note) => ({ id: note.id, book_id: note.book_id, title: note.title, display_name: note.display_name, avatar: note.avatar, chapter: note.chapter, quote: note.quote, body: note.body, image_url: note.image_url, created_at: note.created_at }));
-    if (deviceId) {
-      board.library = (board.library || []).filter((entry) => entry.device_id === deviceId);
-      board.notes = (board.notes || []).filter((note) => ownsNote(note, { deviceId, name }));
-    } else {
-      board.library = [];
-      board.notes = [];
-    }
+    const reader = { deviceId };
+    board.library = (board.library || []).filter((entry) => ownsNote(entry, reader)).map((entry) => forReader(entry, true));
+    board.notes = (board.notes || []).filter((note) => ownsNote(note, reader)).map((note) => forReader(note, true));
+    board.groupNotes = (board.groupNotes || []).map((note) => forReader(note, ownsNote(note, reader)));
     const visibleNoteIds = new Set([...board.groupNotes, ...board.publicNotes, ...board.notes].map((note) => note.id));
     board.replies = (board.replies || []).filter((reply) => visibleNoteIds.has(reply.note_id)).map((reply) => ({ id: reply.id, note_id: reply.note_id, display_name: reply.display_name, avatar: reply.avatar, body: reply.body, created_at: reply.created_at }));
-    board.cycles = board.cycles.map(({ pending_meeting_pdf, deleted_meeting_pdfs, ...cycle }) => cycle);
+    board.cycles = board.cycles.map(({ pending_meeting_pdf, deleted_meeting_pdfs, ...cycle }) => cycle.meeting_pdfs
+      ? { ...cycle, meeting_pdfs: cycle.meeting_pdfs.map((pdf) => ({ id: pdf.id, name: pdf.name, size: pdf.size, created_at: pdf.created_at, can_delete: !pdf.device_id || pdf.device_id === deviceId })) }
+      : cycle);
     return json(board);
   }
   if (req.method === "POST") return handlePost(req);

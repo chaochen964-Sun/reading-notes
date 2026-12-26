@@ -187,12 +187,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (profile) refresh(profile.deviceId, profile.name);
+    if (profile) refresh(profile.deviceId);
   }, [profile]);
 
   useEffect(() => {
     if (!profile) return;
-    const reload = () => { if (!document.hidden) void refresh(profile.deviceId, profile.name); };
+    const reload = () => { if (!document.hidden) void refresh(profile.deviceId); };
     window.addEventListener("focus", reload);
     const timer = window.setInterval(reload, 30000);
     return () => { window.removeEventListener("focus", reload); window.clearInterval(timer); };
@@ -250,15 +250,11 @@ export default function Home() {
     };
   }, [viewCycle, viewNominees, board.books]);
 
-  const isMyNote = (note: any) => Boolean(profile && (
-    note.device_id === profile.deviceId ||
-    note.profile?.deviceId === profile.deviceId ||
-    (!note.device_id && !note.profile?.deviceId && note.display_name === profile.name)
-  ));
-  const myGroupNotes = useMemo(() => board.groupNotes.filter(isMyNote), [board.groupNotes, profile]);
+  const isMyNote = (note: any) => note.is_mine === true;
+  const myGroupNotes = useMemo(() => board.groupNotes.filter(isMyNote), [board.groupNotes]);
 
-  async function refresh(deviceId = profile?.deviceId || "", profileName = profile?.name || "") {
-    const params = new URLSearchParams({ deviceId, name: profileName });
+  async function refresh(deviceId = profile?.deviceId || "") {
+    const params = new URLSearchParams({ deviceId });
     const res = await fetch(`/api/board?${params.toString()}`, { cache: "no-store" });
     const data = (await res.json().catch(() => ({}))) as Partial<Board> & { error?: string };
     if (res.ok && data.cycles?.length) {
@@ -707,7 +703,7 @@ export default function Home() {
       {(viewCycle?.meeting_pdfs || []).length > 0 && <ul>
         {viewCycle.meeting_pdfs.map((pdf: any) => <li key={pdf.id}>
           <a href={`/api/board?meetingPdf=${encodeURIComponent(pdf.id)}`} target="_blank" rel="noopener noreferrer">{isAnnualMilestone ? "打开 2026 年刊 PDF" : <>{pdf.name} <span>打开 PDF ↗</span></>}</a>
-          {(!pdf.device_id || pdf.device_id === profile?.deviceId) && <button type="button" className="text-button" disabled={pdfUploading} onClick={() => void deleteMeetingPdf(pdf.id, viewCycle.id)}>删除 PDF</button>}
+          {pdf.can_delete && <button type="button" className="text-button" disabled={pdfUploading} onClick={() => void deleteMeetingPdf(pdf.id, viewCycle.id)}>删除 PDF</button>}
         </li>)}
       </ul>}
       {!(viewCycle?.meeting_pdfs || []).length && <label className="meeting-pdf-upload">
